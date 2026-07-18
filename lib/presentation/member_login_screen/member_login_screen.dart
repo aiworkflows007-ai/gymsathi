@@ -146,7 +146,7 @@ class _MemberLoginScreenState extends State<MemberLoginScreen>
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Access your personal gym dashboard',
+                  'Your Rathore Fitness Gym dashboard',
                   textAlign: TextAlign.center,
                   style: GoogleFonts.plusJakartaSans(
                     fontSize: 14,

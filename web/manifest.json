@@ -1,11 +1,11 @@
 {
-    "name": "gymsathi",
-    "short_name": "gymsathi",
+    "name": "Rathore Fitness Gym",
+    "short_name": "Rathore Fit",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#5C1220",
+    "theme_color": "#8E1E2F",
+    "description": "Rathore Fitness Gym — member, payment and attendance management.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

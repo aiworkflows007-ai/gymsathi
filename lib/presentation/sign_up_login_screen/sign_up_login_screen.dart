@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -191,17 +192,16 @@ class _SignUpLoginScreenState extends State<SignUpLoginScreen>
                                 ),
                               ],
                             ),
-                            child: const Icon(
-                              Icons.fitness_center_rounded,
-                              color: Colors.white,
-                              size: 40,
+                            padding: const EdgeInsets.all(14),
+                            child: SvgPicture.asset(
+                              'assets/images/rathore_logo.svg',
                             ),
                           ),
                           const SizedBox(height: 16),
                           Text(
-                            'GymSathi',
+                            'Rathore Fitness Gym',
                             style: GoogleFonts.plusJakartaSans(
-                              fontSize: 32,
+                              fontSize: 30,
                               fontWeight: FontWeight.w800,
                               color: AppTheme.textPrimary,
                               letterSpacing: -0.5,
@@ -209,7 +209,7 @@ class _SignUpLoginScreenState extends State<SignUpLoginScreen>
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            'Gym Management — Simplified',
+                            'Strength • Discipline • Results',
                             style: GoogleFonts.plusJakartaSans(
                               fontSize: 14,
                               fontWeight: FontWeight.w400,

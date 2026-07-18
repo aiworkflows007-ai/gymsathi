@@ -5,10 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class AppTheme {
-  // Primary brand
-  static const Color primary = Color(0xFF5B4FD9);
-  static const Color primaryContainer = Color(0xFFECEAFB);
-  static const Color primaryDark = Color(0xFF3D33B5);
+  // Primary brand — Rathore Fitness maroon & gold
+  static const Color primary = Color(0xFF8E1E2F);
+  static const Color primaryContainer = Color(0xFFF9E8EB);
+  static const Color primaryDark = Color(0xFF5C1220);
+  static const Color brandGold = Color(0xFFD9A441);
 
   // Secondary / success
   static const Color success = Color(0xFF2D9B6F);
