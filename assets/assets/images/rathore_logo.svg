@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F0C75E"/>
+      <stop offset="1" stop-color="#C9962E"/>
+    </linearGradient>
+  </defs>
+  <!-- Crown -->
+  <path d="M128 96 L176 168 L256 88 L336 168 L384 96 L384 200 Q384 216 368 216 L144 216 Q128 216 128 200 Z" fill="url(#gold)"/>
+  <circle cx="128" cy="88" r="18" fill="url(#gold)"/>
+  <circle cx="256" cy="72" r="18" fill="url(#gold)"/>
+  <circle cx="384" cy="88" r="18" fill="url(#gold)"/>
+  <!-- Dumbbell -->
+  <rect x="96" y="296" width="44" height="152" rx="14" fill="url(#gold)"/>
+  <rect x="152" y="320" width="36" height="104" rx="12" fill="url(#gold)"/>
+  <rect x="372" y="296" width="44" height="152" rx="14" fill="url(#gold)"/>
+  <rect x="324" y="320" width="36" height="104" rx="12" fill="url(#gold)"/>
+  <rect x="188" y="356" width="136" height="32" rx="14" fill="url(#gold)"/>
+</svg>
