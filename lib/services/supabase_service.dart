@@ -198,10 +198,23 @@ class SupabaseService {
           .eq('gym_id', uid)
           .eq('check_in_date', today)
           .eq('present', true)
+          .eq('verified', true)
           .order('created_at', ascending: false);
       return List<Map<String, dynamic>>.from(response);
     } catch (_) {
-      return [];
+      // Fallback for databases where the verification migration isn't applied yet
+      try {
+        final response = await client
+            .from('attendance')
+            .select('*, members(name, phone, plan, photo_url, semantic_label)')
+            .eq('gym_id', uid)
+            .eq('check_in_date', today)
+            .eq('present', true)
+            .order('created_at', ascending: false);
+        return List<Map<String, dynamic>>.from(response);
+      } catch (_) {
+        return [];
+      }
     }
   }
 
@@ -236,7 +249,103 @@ class SupabaseService {
         'check_in_date': today,
         'check_in_time': timeStr,
         'present': true,
+        'source': 'owner',
+        'verified': true,
       }, onConflict: 'member_id,check_in_date');
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Self-marked check-ins awaiting owner verification (today).
+  Future<List<Map<String, dynamic>>> getPendingAttendance() async {
+    final uid = currentUserId;
+    if (uid == null) return [];
+    final today = DateTime.now().toIso8601String().substring(0, 10);
+    try {
+      final response = await client
+          .from('attendance')
+          .select('*, members(name, phone, plan, photo_url, semantic_label)')
+          .eq('gym_id', uid)
+          .eq('check_in_date', today)
+          .eq('verified', false)
+          .order('created_at', ascending: false);
+      return List<Map<String, dynamic>>.from(response);
+    } catch (_) {
+      return [];
+    }
+  }
+
+  /// Owner finalizes a self-marked record: approve keeps the member's answer,
+  /// reject flips them to absent. Either way the row becomes verified.
+  Future<bool> verifyAttendance(String attendanceId, {required bool approve}) async {
+    try {
+      await client
+          .from('attendance')
+          .update({'verified': true, if (!approve) 'present': false})
+          .eq('id', attendanceId);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  // ─── Workout Plans (owner) ───────────────────────────────────────────────
+
+  Future<Map<String, dynamic>?> getWorkoutPlan(
+    String memberId,
+    DateTime date,
+  ) async {
+    try {
+      final response = await client
+          .from('workout_plans')
+          .select()
+          .eq('member_id', memberId)
+          .eq('plan_date', date.toIso8601String().substring(0, 10))
+          .maybeSingle();
+      return response;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<bool> setWorkoutPlan({
+    required String memberId,
+    required DateTime date,
+    required String title,
+    required String focus,
+    required List<Map<String, String>> exercises,
+    String? imageUrl,
+    String note = '',
+  }) async {
+    final uid = currentUserId;
+    if (uid == null) return false;
+    try {
+      await client.from('workout_plans').upsert({
+        'gym_id': uid,
+        'member_id': memberId,
+        'plan_date': date.toIso8601String().substring(0, 10),
+        'title': title,
+        'focus': focus,
+        'exercises': exercises,
+        'image_url': imageUrl,
+        'note': note,
+        'source': 'owner',
+      }, onConflict: 'member_id,plan_date');
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> clearWorkoutPlan(String memberId, DateTime date) async {
+    try {
+      await client
+          .from('workout_plans')
+          .delete()
+          .eq('member_id', memberId)
+          .eq('plan_date', date.toIso8601String().substring(0, 10));
       return true;
     } catch (_) {
       return false;
@@ -419,6 +528,7 @@ class MemberSessionService {
   MemberSessionService._();
 
   Map<String, dynamic>? _currentMember;
+  String? _pin;
   Map<String, dynamic>? get currentMember => _currentMember;
   bool get isLoggedIn => _currentMember != null;
 
@@ -428,6 +538,7 @@ class MemberSessionService {
 
   void clearMember() {
     _currentMember = null;
+    _pin = null;
   }
 
   SupabaseClient get _client => Supabase.instance.client;
@@ -444,10 +555,51 @@ class MemberSessionService {
       final dashboard = await getMemberDashboard(memberId);
       if (dashboard != null) {
         _currentMember = dashboard['member'] as Map<String, dynamic>?;
+        _pin = pin;
       }
       return dashboard;
     } catch (_) {
       return null;
+    }
+  }
+
+  /// Today's bundle: attendance row + owner-set workout plan + preferences.
+  Future<Map<String, dynamic>?> getMemberToday() async {
+    final memberId = _currentMember?['id'] as String?;
+    if (memberId == null || _pin == null) return null;
+    try {
+      final result = await _client.rpc(
+        'get_member_today',
+        params: {'p_member_id': memberId, 'p_pin': _pin},
+      );
+      if (result == null) return null;
+      final map = Map<String, dynamic>.from(result as Map);
+      if (map['ok'] != true) return null;
+      return map;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Answer the daily prompt: 'yes' = coming (pending owner verification),
+  /// 'no' = resting today.
+  Future<bool> checkInToday(String response) async {
+    final memberId = _currentMember?['id'] as String?;
+    if (memberId == null || _pin == null) return false;
+    try {
+      final result = await _client.rpc(
+        'member_check_in',
+        params: {
+          'p_member_id': memberId,
+          'p_pin': _pin,
+          'p_response': response,
+        },
+      );
+      if (result == null) return false;
+      final map = Map<String, dynamic>.from(result as Map);
+      return map['ok'] == true;
+    } catch (_) {
+      return false;
     }
   }
 

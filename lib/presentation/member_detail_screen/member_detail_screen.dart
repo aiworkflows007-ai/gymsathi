@@ -8,6 +8,7 @@ import './widgets/member_attendance_tab_widget.dart';
 import './widgets/member_header_card_widget.dart';
 import './widgets/member_overview_tab_widget.dart';
 import './widgets/member_payments_tab_widget.dart';
+import './widgets/set_workout_sheet.dart';
 
 class MemberDetailScreen extends StatefulWidget {
   final Map<String, dynamic>? memberData;
@@ -116,10 +117,14 @@ class _MemberDetailScreenState extends State<MemberDetailScreen>
                     ),
                   ),
                   _ActionIconButton(
-                    icon: Icons.chat_rounded,
-                    color: const Color(0xFF25D366),
-                    bgColor: const Color(0xFFE8F5E9),
-                    onTap: () {},
+                    icon: Icons.fitness_center_rounded,
+                    color: AppTheme.primary,
+                    bgColor: AppTheme.primaryContainer,
+                    onTap: () => SetWorkoutSheet.show(
+                      context,
+                      memberId: _member['id'] as String,
+                      memberName: _member['name'] as String,
+                    ),
                   ),
                   const SizedBox(width: 8),
                   _ActionIconButton(

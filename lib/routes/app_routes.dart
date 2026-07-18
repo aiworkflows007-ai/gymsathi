@@ -10,6 +10,7 @@ import '../presentation/sign_up_login_screen/sign_up_login_screen.dart';
 import '../presentation/gym_settings_screen/gym_settings_screen.dart';
 import '../presentation/member_login_screen/member_login_screen.dart';
 import '../presentation/member_dashboard_screen/member_dashboard_screen.dart';
+import '../presentation/member_form_screen/member_form_screen.dart';
 import '../widgets/app_scaffold.dart';
 
 class AppRoutes {
@@ -23,6 +24,7 @@ class AppRoutes {
   static const String gymSettingsScreen = '/gym-settings-screen';
   static const String memberLoginScreen = '/member-login-screen';
   static const String memberDashboardScreen = '/member-dashboard-screen';
+  static const String memberFormScreen = '/member-form-screen';
 }
 
 final GoRouter appRouter = GoRouter(
@@ -188,6 +190,32 @@ final GoRouter appRouter = GoRouter(
         },
         transitionDuration: const Duration(milliseconds: 260),
       ),
+    ),
+    GoRoute(
+      path: AppRoutes.memberFormScreen,
+      pageBuilder: (context, state) {
+        final member = state.extra as Map<String, dynamic>?;
+        return CustomTransitionPage(
+          key: state.pageKey,
+          child: MemberFormScreen(memberData: member),
+          transitionsBuilder: (context, animation, secondaryAnimation, child) {
+            return SlideTransition(
+              position:
+                  Tween<Offset>(
+                    begin: const Offset(0.04, 0),
+                    end: Offset.zero,
+                  ).animate(
+                    CurvedAnimation(
+                      parent: animation,
+                      curve: Curves.easeOutCubic,
+                    ),
+                  ),
+              child: FadeTransition(opacity: animation, child: child),
+            );
+          },
+          transitionDuration: const Duration(milliseconds: 260),
+        );
+      },
     ),
     StatefulShellRoute.indexedStack(
       builder: (context, state, navigationShell) {

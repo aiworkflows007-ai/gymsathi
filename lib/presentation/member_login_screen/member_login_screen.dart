@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -82,8 +83,30 @@ class _MemberLoginScreenState extends State<MemberLoginScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.backgroundLight,
-      body: SafeArea(
+      backgroundColor: AppTheme.primaryDark,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          CachedNetworkImage(
+            imageUrl:
+                'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=1200&q=60',
+            fit: BoxFit.cover,
+            errorWidget: (_, __, ___) =>
+                Container(color: AppTheme.primaryDark),
+          ),
+          Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  Colors.black.withAlpha(215),
+                  AppTheme.primaryDark.withAlpha(235),
+                ],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+              ),
+            ),
+          ),
+          SafeArea(
         child: FadeTransition(
           opacity: _fadeAnim,
           child: SingleChildScrollView(
@@ -100,7 +123,7 @@ class _MemberLoginScreenState extends State<MemberLoginScreen>
                     icon: const Icon(Icons.arrow_back_rounded, size: 18),
                     label: const Text('Owner Login'),
                     style: TextButton.styleFrom(
-                      foregroundColor: AppTheme.textSecondary,
+                      foregroundColor: Colors.white.withAlpha(200),
                       padding: EdgeInsets.zero,
                     ),
                   ),
@@ -140,7 +163,7 @@ class _MemberLoginScreenState extends State<MemberLoginScreen>
                   style: GoogleFonts.plusJakartaSans(
                     fontSize: 26,
                     fontWeight: FontWeight.w800,
-                    color: AppTheme.textPrimary,
+                    color: Colors.white,
                     letterSpacing: -0.5,
                   ),
                 ),
@@ -150,7 +173,8 @@ class _MemberLoginScreenState extends State<MemberLoginScreen>
                   textAlign: TextAlign.center,
                   style: GoogleFonts.plusJakartaSans(
                     fontSize: 14,
-                    color: AppTheme.textSecondary,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.brandGold,
                   ),
                 ),
                 const SizedBox(height: 40),
@@ -357,6 +381,8 @@ class _MemberLoginScreenState extends State<MemberLoginScreen>
             ),
           ),
         ),
+          ),
+        ],
       ),
     );
   }

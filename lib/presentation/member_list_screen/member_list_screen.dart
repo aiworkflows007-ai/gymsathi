@@ -76,6 +76,11 @@ class _MemberListScreenState extends State<MemberListScreen> {
     }
   }
 
+  Future<void> _openAddMember() async {
+    final result = await context.push(AppRoutes.memberFormScreen);
+    if (result == true) _loadMembers();
+  }
+
   List<Map<String, dynamic>> get _filteredMembers {
     return _members.where((m) {
       final matchesSearch =
@@ -217,7 +222,7 @@ class _MemberListScreenState extends State<MemberListScreen> {
                           ? 'No members match "$_searchQuery".'
                           : 'No members in this category yet.',
                       actionLabel: 'Add Member',
-                      onAction: () {},
+                      onAction: _openAddMember,
                     )
                   : RefreshIndicator(
                       onRefresh: _loadMembers,
@@ -270,11 +275,15 @@ class _MemberListScreenState extends State<MemberListScreen> {
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () {},
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _openAddMember,
         backgroundColor: AppTheme.primary,
         foregroundColor: Colors.white,
-        child: const Icon(Icons.person_add_rounded),
+        icon: const Icon(Icons.person_add_rounded),
+        label: Text(
+          'Add Member',
+          style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700),
+        ),
       ),
     );
   }

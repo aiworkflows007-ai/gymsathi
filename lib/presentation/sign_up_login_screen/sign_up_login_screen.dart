@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
@@ -145,8 +146,31 @@ class _SignUpLoginScreenState extends State<SignUpLoginScreen>
     final isTablet = size.width >= 600;
 
     return Scaffold(
-      backgroundColor: AppTheme.backgroundLight,
-      body: SafeArea(
+      backgroundColor: AppTheme.primaryDark,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          // Gym background with maroon overlay
+          CachedNetworkImage(
+            imageUrl:
+                'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=1200&q=60',
+            fit: BoxFit.cover,
+            errorWidget: (_, __, ___) =>
+                Container(color: AppTheme.primaryDark),
+          ),
+          Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  AppTheme.primaryDark.withAlpha(215),
+                  Colors.black.withAlpha(230),
+                ],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+              ),
+            ),
+          ),
+          SafeArea(
         child: SingleChildScrollView(
           child: Center(
             child: ConstrainedBox(
@@ -203,7 +227,7 @@ class _SignUpLoginScreenState extends State<SignUpLoginScreen>
                             style: GoogleFonts.plusJakartaSans(
                               fontSize: 30,
                               fontWeight: FontWeight.w800,
-                              color: AppTheme.textPrimary,
+                              color: Colors.white,
                               letterSpacing: -0.5,
                             ),
                           ),
@@ -212,8 +236,9 @@ class _SignUpLoginScreenState extends State<SignUpLoginScreen>
                             'Strength • Discipline • Results',
                             style: GoogleFonts.plusJakartaSans(
                               fontSize: 14,
-                              fontWeight: FontWeight.w400,
-                              color: AppTheme.textSecondary,
+                              fontWeight: FontWeight.w700,
+                              color: AppTheme.brandGold,
+                              letterSpacing: 1.2,
                             ),
                           ),
                         ],
@@ -321,9 +346,9 @@ class _SignUpLoginScreenState extends State<SignUpLoginScreen>
                         ),
                       ),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: AppTheme.success,
+                        foregroundColor: AppTheme.brandGold,
                         side: BorderSide(
-                          color: AppTheme.success.withAlpha(120),
+                          color: AppTheme.brandGold.withAlpha(160),
                         ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -336,7 +361,7 @@ class _SignUpLoginScreenState extends State<SignUpLoginScreen>
                       'By continuing, you agree to our Terms of Service\nand Privacy Policy',
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 11,
-                        color: AppTheme.textMuted,
+                        color: Colors.white.withAlpha(140),
                         height: 1.5,
                       ),
                       textAlign: TextAlign.center,
@@ -348,6 +373,8 @@ class _SignUpLoginScreenState extends State<SignUpLoginScreen>
             ),
           ),
         ),
+          ),
+        ],
       ),
     );
   }

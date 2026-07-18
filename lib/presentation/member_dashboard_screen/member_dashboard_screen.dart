@@ -1,10 +1,15 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../core/workout_engine.dart';
 import '../../routes/app_routes.dart';
 import '../../services/supabase_service.dart';
 import '../../theme/app_theme.dart';
+
+const String _heroImageUrl =
+    'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=1200&q=60';
 
 class MemberDashboardScreen extends StatefulWidget {
   const MemberDashboardScreen({super.key});
@@ -15,7 +20,9 @@ class MemberDashboardScreen extends StatefulWidget {
 
 class _MemberDashboardScreenState extends State<MemberDashboardScreen> {
   Map<String, dynamic>? _dashboardData;
+  Map<String, dynamic>? _todayData;
   bool _isLoading = true;
+  bool _isAnswering = false;
   String _errorMessage = '';
 
   @override
@@ -45,6 +52,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen> {
     final data = await MemberSessionService.instance.getMemberDashboard(
       memberId,
     );
+    final today = await MemberSessionService.instance.getMemberToday();
     if (!mounted) return;
     if (data == null) {
       setState(() {
@@ -55,8 +63,47 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen> {
     }
     setState(() {
       _dashboardData = data;
+      _todayData = today;
       _isLoading = false;
     });
+  }
+
+  Future<void> _answerPrompt(String response) async {
+    setState(() => _isAnswering = true);
+    final ok = await MemberSessionService.instance.checkInToday(response);
+    if (!mounted) return;
+    setState(() => _isAnswering = false);
+    if (ok) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            response == 'yes'
+                ? '🔥 Attendance marked! Waiting for gym verification.'
+                : 'Rest day noted. Come back stronger tomorrow! 💪',
+            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600),
+          ),
+          backgroundColor:
+              response == 'yes' ? AppTheme.success : AppTheme.textSecondary,
+          behavior: SnackBarBehavior.floating,
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+      );
+      _loadDashboard();
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Could not update attendance. Please try again.',
+            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600),
+          ),
+          backgroundColor: AppTheme.error,
+          behavior: SnackBarBehavior.floating,
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+      );
+    }
   }
 
   void _logout() {
@@ -135,9 +182,9 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen> {
         slivers: [
           // App bar
           SliverAppBar(
-            expandedHeight: 140,
+            expandedHeight: 170,
             pinned: true,
-            backgroundColor: AppTheme.success,
+            backgroundColor: AppTheme.primaryDark,
             foregroundColor: Colors.white,
             automaticallyImplyLeading: false,
             actions: [
@@ -148,37 +195,55 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen> {
               ),
             ],
             flexibleSpace: FlexibleSpaceBar(
-              background: Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [AppTheme.success, const Color(0xFF1A7A55)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
+              background: Stack(
+                fit: StackFit.expand,
+                children: [
+                  CachedNetworkImage(
+                    imageUrl: _heroImageUrl,
+                    fit: BoxFit.cover,
+                    errorWidget: (_, __, ___) =>
+                        Container(color: AppTheme.primaryDark),
                   ),
-                ),
-                padding: const EdgeInsets.fromLTRB(20, 60, 20, 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    Text(
-                      'Hello, ${memberName.split(' ').first} 👋',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
+                  Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [
+                          AppTheme.primaryDark.withAlpha(120),
+                          AppTheme.primaryDark.withAlpha(235),
+                        ],
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
                       ),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      gymName,
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 13,
-                        color: Colors.white.withAlpha(200),
-                      ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 60, 20, 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        Text(
+                          'Hello, ${memberName.split(' ').first} 👋',
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          gymName,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 13,
+                            color: AppTheme.brandGold,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 0.4,
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -187,6 +252,16 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen> {
             padding: const EdgeInsets.all(16),
             sliver: SliverList(
               delegate: SliverChildListDelegate([
+                // ── Daily Check-in Prompt ──
+                _buildCheckInCard(member),
+                const SizedBox(height: 20),
+
+                // ── Today's Workout ──
+                _buildSectionTitle('Today\'s Workout'),
+                const SizedBox(height: 10),
+                _buildWorkoutCard(member),
+                const SizedBox(height: 20),
+
                 // ── Membership Status Card ──
                 _buildSectionTitle('Membership'),
                 const SizedBox(height: 10),
@@ -224,6 +299,364 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen> {
                 _buildGymContactCard(gym),
                 const SizedBox(height: 32),
               ]),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ── Daily check-in prompt card ─────────────────────────────────────────
+  Widget _buildCheckInCard(Map<String, dynamic> member) {
+    final attendance = _todayData?['attendance'] as Map<String, dynamic>?;
+    final timing = (_todayData?['timing'] as String?) ??
+        (member['timing'] as String?) ??
+        'morning';
+    final quote = WorkoutEngine.motivationFor(
+      DateTime.now(),
+      member['id'] as String? ?? '',
+    );
+    final sessionLabel =
+        timing == 'evening' ? 'evening session' : 'morning session';
+
+    Widget inner;
+    if (attendance == null) {
+      // Not answered yet → ask the question
+      inner = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Text('🔔', style: TextStyle(fontSize: 22)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Are you coming to your $sessionLabel today?',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            quote,
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 13,
+              color: Colors.white.withAlpha(220),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: ElevatedButton.icon(
+                  onPressed:
+                      _isAnswering ? null : () => _answerPrompt('yes'),
+                  icon: const Icon(Icons.check_rounded, size: 18),
+                  label: const Text('Yes, I\'m coming!'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.brandGold,
+                    foregroundColor: AppTheme.primaryDark,
+                    textStyle: GoogleFonts.plusJakartaSans(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13,
+                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _isAnswering ? null : () => _answerPrompt('no'),
+                  icon: const Icon(Icons.close_rounded, size: 18),
+                  label: const Text('Not today'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    side: BorderSide(color: Colors.white.withAlpha(140)),
+                    textStyle: GoogleFonts.plusJakartaSans(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      );
+    } else {
+      final verified = attendance['verified'] == true;
+      final present = attendance['present'] == true;
+      final String emoji;
+      final String title;
+      final String subtitle;
+      if (present && verified) {
+        emoji = '✅';
+        title = 'Attendance confirmed!';
+        subtitle = 'Verified by the gym. Keep the streak alive! 🔥';
+      } else if (present) {
+        emoji = '⏳';
+        title = 'Marked — awaiting verification';
+        subtitle = 'The gym will confirm when you arrive. See you there!';
+      } else {
+        emoji = '😴';
+        title = 'Rest day noted';
+        subtitle = 'Recovery matters too. Tomorrow we go again! 💪';
+      }
+      inner = Row(
+        children: [
+          Text(emoji, style: const TextStyle(fontSize: 28)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 12.5,
+                    color: Colors.white.withAlpha(215),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [AppTheme.primary, AppTheme.primaryDark],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: [
+          BoxShadow(
+            color: AppTheme.primary.withAlpha(80),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: inner,
+    );
+  }
+
+  // ── Today's workout card ───────────────────────────────────────────────
+  Widget _buildWorkoutCard(Map<String, dynamic> member) {
+    final ownerPlan = _todayData?['workout_plan'] as Map<String, dynamic>?;
+    final goal = (_todayData?['goal'] as String?) ??
+        (member['goal'] as String?) ??
+        'general_fitness';
+    final level = (_todayData?['fitness_level'] as String?) ??
+        (member['fitness_level'] as String?) ??
+        'beginner';
+
+    final Map<String, dynamic> plan = ownerPlan ??
+        WorkoutEngine.autoPlan(goal: goal, level: level, date: DateTime.now());
+
+    final title = plan['title'] as String? ?? 'Workout';
+    final focus = plan['focus'] as String? ?? 'full_body';
+    final note = plan['note'] as String? ?? '';
+    final imageUrl =
+        plan['image_url'] as String? ?? WorkoutEngine.imageFor(focus);
+    final isCoachPlan = plan['source'] == 'owner';
+    final exercises = (plan['exercises'] as List? ?? [])
+        .map((e) => Map<String, dynamic>.from(e as Map))
+        .toList();
+
+    return Container(
+      decoration: BoxDecoration(
+        color: AppTheme.surfaceLight,
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: [
+          BoxShadow(
+            color: AppTheme.textPrimary.withAlpha(12),
+            blurRadius: 14,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Workout image banner
+          SizedBox(
+            height: 140,
+            width: double.infinity,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                CachedNetworkImage(
+                  imageUrl: imageUrl,
+                  fit: BoxFit.cover,
+                  placeholder: (_, __) =>
+                      Container(color: AppTheme.surfaceVariantLight),
+                  errorWidget: (_, __, ___) =>
+                      Container(color: AppTheme.primaryDark),
+                ),
+                Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        Colors.transparent,
+                        Colors.black.withAlpha(170),
+                      ],
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: 14,
+                  bottom: 12,
+                  right: 14,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          title,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 19,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isCoachPlan
+                              ? AppTheme.brandGold
+                              : Colors.white.withAlpha(50),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          isCoachPlan ? '👑 Coach\'s Plan' : '⚡ Auto Plan',
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            color: isCoachPlan
+                                ? AppTheme.primaryDark
+                                : Colors.white,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ...exercises.map(
+                  (e) => Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 34,
+                          height: 34,
+                          decoration: BoxDecoration(
+                            color: AppTheme.primaryContainer,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(
+                            Icons.fitness_center_rounded,
+                            size: 16,
+                            color: AppTheme.primary,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                e['name'] as String? ?? '',
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppTheme.textPrimary,
+                                ),
+                              ),
+                              Text(
+                                e['detail'] as String? ?? '',
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 12,
+                                  color: AppTheme.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                if (note.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppTheme.warningContainer,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Row(
+                      children: [
+                        const Text('💡', style: TextStyle(fontSize: 14)),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            note,
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: AppTheme.warning,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
         ],
