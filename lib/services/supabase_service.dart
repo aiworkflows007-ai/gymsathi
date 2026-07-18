@@ -97,6 +97,16 @@ class SupabaseService {
     }
   }
 
+  /// Training-profile columns added by the workout/attendance migration.
+  /// Stripped as a fallback so member registration still works on databases
+  /// where that migration hasn't been applied yet.
+  static const List<String> _trainingColumns = [
+    'timing',
+    'goal',
+    'fitness_level',
+    'plan_mode',
+  ];
+
   Future<Map<String, dynamic>?> insertMember(Map<String, dynamic> data) async {
     final uid = currentUserId;
     if (uid == null) return null;
@@ -108,12 +118,29 @@ class SupabaseService {
           .single();
       return response;
     } catch (_) {
-      return null;
+      try {
+        final basic = {...data, 'gym_id': uid}
+          ..removeWhere((k, _) => _trainingColumns.contains(k));
+        final response = await client
+            .from('members')
+            .insert(basic)
+            .select()
+            .single();
+        return response;
+      } catch (_) {
+        return null;
+      }
     }
   }
 
   Future<void> updateMember(String memberId, Map<String, dynamic> data) async {
-    await client.from('members').update(data).eq('id', memberId);
+    try {
+      await client.from('members').update(data).eq('id', memberId);
+    } catch (_) {
+      final basic = {...data}
+        ..removeWhere((k, _) => _trainingColumns.contains(k));
+      await client.from('members').update(basic).eq('id', memberId);
+    }
   }
 
   Future<void> deleteMember(String memberId) async {
